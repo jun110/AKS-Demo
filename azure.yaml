@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Azure/azure-dev/main/schemas/v1.0/azure.yaml.json
+
+name: k8s-demo
+metadata:
+  template: k8s-demo@0.0.1-beta
+
+infra:
+  provider: bicep
+
+services:
+  api:
+    project: ./src/backend/ProductCatalogApi
+    language: dotnet
+    host: containerapp
+    docker:
+      path: ./src/backend/ProductCatalogApi/Dockerfile
+      context: ./src/backend/ProductCatalogApi
+
+  frontend:
+    project: ./src/frontend/product-catalog-ui
+    language: js
+    host: containerapp
+    docker:
+      path: ./src/frontend/product-catalog-ui/Dockerfile
+      context: ./src/frontend/product-catalog-ui
+
+hooks:
+  predeploy:
+    windows:
+      shell: pwsh
+      run: |
+        Write-Host "Building Docker images for local Kubernetes deployment..."
+        docker build -t product-catalog-api:latest ./src/backend/ProductCatalogApi
+        docker build -t product-catalog-frontend:latest ./src/frontend/product-catalog-ui
+    posix:
+      shell: sh
+      run: |
+        echo "Building Docker images for local Kubernetes deployment..."
+        docker build -t product-catalog-api:latest ./src/backend/ProductCatalogApi
+        docker build -t product-catalog-frontend:latest ./src/frontend/product-catalog-ui
+
+  postdeploy:
+    windows:
+      shell: pwsh
+      run: |
+        Write-Host "Getting AKS credentials..."
+        $env:AKS_CLUSTER_NAME = azd env get-values --output json | ConvertFrom-Json | Select-Object -ExpandProperty AKS_CLUSTER_NAME
+        $env:RESOURCE_GROUP_NAME = azd env get-values --output json | ConvertFrom-Json | Select-Object -ExpandProperty AZURE_RESOURCE_GROUP_NAME
+        az aks get-credentials --resource-group $env:RESOURCE_GROUP_NAME --name $env:AKS_CLUSTER_NAME --overwrite-existing
+        Write-Host "AKS credentials configured successfully!"
+    posix:
+      shell: sh
+      run: |
+        echo "Getting AKS credentials..."
+        export AKS_CLUSTER_NAME=$(azd env get-values --output json | jq -r '.AKS_CLUSTER_NAME')
+        export RESOURCE_GROUP_NAME=$(azd env get-values --output json | jq -r '.AZURE_RESOURCE_GROUP_NAME')
+        az aks get-credentials --resource-group $RESOURCE_GROUP_NAME --name $AKS_CLUSTER_NAME --overwrite-existing
+        echo "AKS credentials configured successfully!"

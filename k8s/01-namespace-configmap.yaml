@@ -1,0 +1,33 @@
+# Namespace
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: product-catalog
+  labels:
+    app.kubernetes.io/name: product-catalog
+    app.kubernetes.io/part-of: k8s-demo
+---
+# ConfigMap for API settings
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: api-config
+  namespace: product-catalog
+  labels:
+    app.kubernetes.io/name: product-catalog-api
+    app.kubernetes.io/component: config
+data:
+  ASPNETCORE_ENVIRONMENT: "Production"
+  ASPNETCORE_URLS: "http://+:8080"
+---
+# ConfigMap for Frontend settings
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: frontend-config
+  namespace: product-catalog
+  labels:
+    app.kubernetes.io/name: product-catalog-frontend
+    app.kubernetes.io/component: config
+data:
+  REACT_APP_API_URL: "http://product-catalog-api:8080/api"
